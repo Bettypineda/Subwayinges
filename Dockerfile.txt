@@ -1,0 +1,20 @@
+# ETAPA 1: Construcción (Build) usando el SDK de .NET 9
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+
+# Copiar el archivo de proyecto y restaurar dependencias
+COPY ["Subwayinges.csproj", "./"]
+RUN dotnet restore "Subwayinges.csproj"
+
+# Copiar el resto del código y compilar la aplicación
+COPY . .
+RUN dotnet publish "Subwayinges.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+# ETAPA 2: Producción (Runtime) usando una imagen ligera
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+WORKDIR /app
+EXPOSE 8080
+
+# Copiar los archivos publicados desde la etapa anterior
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "Subwayinges.dll"]

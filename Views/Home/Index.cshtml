@@ -1,0 +1,133 @@
+﻿@model List<SubwayInges.Models.Ingeniero>
+
+@{
+    ViewData["Title"] = "Subway Inges - Server Run";
+}
+
+<div class="container-fluid mt-3">
+    <div class="text-center mb-4">
+        <h1 class="display-5 fw-bold text-success">Subway Inges: Server Run 🏃‍♂️💨</h1>
+        <p class="text-muted">Selecciona un ingeniero para iniciar el despliegue en el Data Center.</p>
+    </div>
+
+    <div class="row justify-content-center align-items-start">
+        <div class="col-md-4">
+            <div class="card shadow border-2">
+                <div class="card-header bg-dark text-white text-center fw-bold py-2">
+                    Elegir Operador de Red
+                </div>
+                <div class="card-body bg-light p-2" style="max-height: 420px; overflow-y: auto;">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        @foreach (var inge in Model)
+                        {
+                            <div class="p-2 border bg-white rounded shadow-sm text-center character-node"
+                                 onclick="cambiarIngeniero('@inge.NombreCompleto', '@inge.Habilidad')"
+                                 style="cursor: pointer; transition: 0.2s;">
+                                <div class="fw-bold text-truncate text-primary" style="font-size: 0.85rem;">@inge.NombreCompleto</div>
+                                <span class="badge bg-dark" style="font-size: 0.7rem;">@inge.Rol</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 text-center">
+            <div class="bg-dark text-white p-2 rounded mb-2 border border-secondary shadow-sm">
+                <span class="fw-bold text-info">Sesión:</span> <span id="current-inge">Ninguno</span> |
+                <span class="fw-bold text-warning">Habilidad:</span> <span id="current-skill">-</span>
+            </div>
+
+            <canvas id="gameCanvas" width="550" height="400" class="border border-4 border-secondary bg-black rounded shadow-lg"></canvas>
+            <div class="mt-2 text-muted small">
+                Controles: Usa las flechas ◀️ ▶️ para moverte de carril. Esquiva los servidores caídos para no perder tu sesión.
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .character-node:hover {
+        transform: scale(1.03);
+        border-color: #198754 !important;
+        background-color: #f8f9fa !important;
+    }
+</style>
+
+<script>
+    let ingeSeleccionado = "Ninguno";
+    let habilidadActiva = "-";
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Estado del juego
+    let carrilActual = 1; // 0: Izquierda, 1: Centro, 2: Derecha
+    let score = 0;
+
+    function cambiarIngeniero(nombre, habilidad) {
+        ingeSeleccionado = nombre;
+        habilidadActiva = habilidad;
+        document.getElementById("current-inge").innerText = nombre;
+        document.getElementById("current-skill").innerText = habilidad;
+        resetJuego();
+    }
+
+    function resetJuego() {
+        score = 0;
+        carrilActual = 1;
+        loopJuego();
+    }
+
+    function loopJuego() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Dibujar Pasillos del Data Center
+        ctx.strokeStyle = "#0d6efd";
+        ctx.lineWidth = 2;
+        for (let i = 1; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo((canvas.width / 3) * i, 0);
+            ctx.lineTo((canvas.width / 3) * i, canvas.height);
+            ctx.stroke();
+        }
+
+        // 2. Dibujar al Ingeniero (Representación en el carril)
+        let posicionX = (canvas.width / 6) + carrilActual * (canvas.width / 3);
+        ctx.fillStyle = "#198754"; // Color verde de ejecución segura
+        ctx.beginPath();
+        ctx.arc(posicionX, 340, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rostro simulado o etiqueta interna
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "10px Monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("ING", posicionX, 343);
+
+        // HUD de puntuación
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "16px Monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(`Líneas de Código: ${score}`, 15, 30);
+    }
+
+    // Manejo de eventos del teclado (Evita scroll accidental con las flechas)
+    window.addEventListener("keydown", function(e) {
+        if(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.code) > -1) {
+            e.preventDefault();
+        }
+
+        if (e.key === "ArrowLeft" && carrilActual > 0) {
+            carrilActual--;
+            score += 10; // Suma puntos por esquivar dinámicamente
+        }
+        if (e.key === "ArrowRight" && carrilActual < 2) {
+            carrilActual++;
+            score += 10;
+        }
+        loopJuego();
+    });
+
+    // Render inicial
+    loopJuego();
+</script>
